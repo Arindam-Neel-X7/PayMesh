@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: paymesh-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: ${PAYMESH_DB_NAME}
+      POSTGRES_USER: ${PAYMESH_DB_USER}
+      POSTGRES_PASSWORD: ${PAYMESH_DB_PASSWORD:?Database password required}
+      TZ: UTC
+
+    ports:
+      - "127.0.0.1:${PAYMESH_DB_PORT:-5433}:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    networks:
+      - paymesh_network
+
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+    mem_limit: 512m
+    cpus: 2.0
+
+volumes:
+  postgres_data:
+    name: paymesh_postgres_data
+
+networks:
+  paymesh_network:
+    name: paymesh_network
+    driver: bridge
