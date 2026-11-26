@@ -48,3 +48,40 @@ postgres-data/
 # Temporary files
 *.tmp
 *.bak
+# Environment files and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+*.pfx
+
+# Database backups
+*.dump
+*.backup
+*.sql.gz
+postgres-data/
+
+# JVM diagnostic recordings
+*.jfr
+*.hprof
+hs_err_pid*.log
+
+# Application logs and generated files
+*.log
+target/
+*.tmp
+*.bak
+
+# Private experimental evidence
+/results/
+/benchmarks/results/private/
+/benchmarks/results/snapshots/
+/benchmarks/results/durability/
+/benchmarks/results/profiling/
+# Generated benchmark results
+/benchmarks/results/*
+!/benchmarks/results/published/
+/benchmarks/target/
