@@ -1,600 +1,672 @@
-\# PayMesh
+<div align="center">
 
+# PayMesh
 
+### Reliable Payments. Consistent Settlement. Measurable Integrity.
 
-\### Reliability-focused payment settlement engine built with Java and PostgreSQL
+A reliability-focused payment settlement engine built with Java, Spring Boot and PostgreSQL.
 
+[![Java](https://img.shields.io/badge/Java-21-E76F00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.2.0-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 
+[![Release](https://img.shields.io/badge/Release-v0.4.0-0D9488?style=flat-square)](https://github.com/Arindam-Neel-X7/PayMesh/releases/tag/v0.4.0)
+[![Tests](https://img.shields.io/badge/Validated_Tests-106-success?style=flat-square)](docs/BENCHMARK_REPORT.md)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+[![Status](https://img.shields.io/badge/Status-Experimental-orange?style=flat-square)](docs/ROADMAP.md)
 
-PayMesh is an experimental payment backend designed to ensure consistent financial settlement under concurrent requests, duplicate submissions and application failures.
+[Architecture](#system-architecture) •
+[Benchmarks](#benchmark-results) •
+[Quick Start](#quick-start) •
+[API Reference](#rest-api) •
+[Documentation](#documentation)
 
+</div>
 
+---
 
-It implements atomic fund transfers, persistent idempotency, deterministic account locking, double-entry accounting and transaction recovery using Java 21, Spring Boot and PostgreSQL.
+## Overview
 
+PayMesh is an independently implemented payment settlement backend designed to preserve financial correctness under concurrent transactions, duplicate requests and application failures.
 
+The project explores a fundamental payment engineering problem:
 
-The project prioritizes financial correctness, reproducible benchmarking and transactional integrity.
+**How can a payment backend maintain consistent account balances, prevent duplicate financial effects and preserve committed transaction outcomes under concurrent workloads and system restarts?**
 
+PayMesh addresses this through atomic PostgreSQL transactions, deterministic account locking, persistent idempotency and double-entry accounting.
 
+> [!IMPORTANT]
+> PayMesh is an experimental research and engineering prototype. It uses simulated funds and does not connect to UPI, NPCI or real banking infrastructure.
 
-> \*\*Project status:\*\* Experimental local prototype. PayMesh does not process real money, connect to banking networks or integrate with NPCI's UPI infrastructure.
+---
 
+## Engineering Highlights
 
+<div align="center">
 
-\## Engineering Achievements
+<table>
+<tr>
+<td align="center" width="33%">
+<h2>230K</h2>
+Measured read requests
+</td>
+<td align="center" width="33%">
+<h2>500</h2>
+Concurrent duplicate-request clients
+</td>
+<td align="center" width="33%">
+<h2>4,655</h2>
+Verified idempotent replays
+</td>
+</tr>
+<tr>
+<td align="center">
+<h2>106</h2>
+Automated tests
+</td>
+<td align="center">
+<h2>2,074</h2>
+Financial records preserved
+</td>
+<td align="center">
+<h2>0</h2>
+Observed duplicate debits
+</td>
+</tr>
+</table>
 
+</div>
 
-
-| Metric | Result |
-
+| Validation | Recorded result |
 |---|---:|
+| SQL constraint checks | 15/15 |
+| Measured read success rate | 100% |
+| Duplicate-workload submissions | 4,690 |
+| Transaction reliability batches | 18/18 passed |
+| Affordable concurrent payments | 90/90 settled |
+| Financial discrepancy | INR 0.00 |
+| Committed records lost during recovery tests | 0 |
 
-| Automated tests previously passed | 106 |
+All measurements refer to documented local synthetic workloads.
 
-| Database constraint checks | 15/15 |
+---
 
-| Sustained read requests | 200,000 |
+## Core Features
 
-| Sustained read success rate | 100% |
+| Capability | Implementation |
+|---|---|
+| **Atomic Settlement** | Balance updates, ledger entries and transaction outcomes within one database transaction |
+| **Persistent Idempotency** | Sender-scoped payment identities and SHA-256 request hashing |
+| **Concurrency Control** | Deterministically ordered pessimistic account locks |
+| **Double-Entry Accounting** | Matching debit and credit records with balance tracking |
+| **Financial Integrity** | Non-negative balances and database-level financial constraints |
+| **Persistent Rejections** | Durable business rejection outcomes |
+| **Conflict Detection** | HTTP 409 for conflicting payment identity reuse |
+| **Durability Validation** | Forced JVM termination and controlled PostgreSQL restart experiments |
+| **Reproducible Benchmarking** | Java HTTP clients, virtual threads and deterministic fixtures |
+| **Database Management** | Version-controlled Flyway migrations |
 
-| Maximum tested duplicate-payment concurrency | 500 clients |
+---
 
-| Concurrent duplicate-workload submissions | 4,690 |
-
-| Verified idempotent replays | 4,655 |
-
-| Duplicate debits observed | 0 |
-
-| Transaction reliability workloads passed | 18/18 |
-
-| Affordable concurrent payments settled | 90/90 |
-
-| Financial records preserved during recovery | 2,074 |
-
-| Financial discrepancy in tested workloads | INR 0.00 |
-
-
-
-\## Key Features
-
-
-
-\- Atomic payment settlement using PostgreSQL transactions.
-
-\- Persistent idempotency using unique payment identities and SHA-256 request hashing.
-
-\- Deterministic pessimistic account locking to manage concurrent balance updates.
-
-\- Double-entry ledger with debit and credit balance tracking.
-
-\- Persistent business rejection outcomes.
-
-\- Prevention of conflicting payment identity reuse.
-
-\- Account and transaction management REST APIs.
-
-\- Financial integrity validation and concurrency integration tests.
-
-\- Database schema management through Flyway.
-
-\- Reproducible Java-based performance and reliability benchmarks.
-
-
-
-\## System Architecture
-
-
+## System Architecture
 
 ```mermaid
-
 flowchart TD
+    A["REST Clients / Benchmark Suite"] --> B["Spring Boot REST API"]
 
-&#x20;   A\[REST Clients and Benchmark Suite] --> B\[Spring Boot REST API]
+    B --> C["Account Controller"]
+    B --> D["Payment Controller"]
 
-&#x20;   B --> C\[Account Controller]
+    C --> E["Account Service"]
+    D --> F["Payment Settlement Service"]
+    D --> G["Payment Query Service"]
 
-&#x20;   B --> D\[Payment Controller]
+    F --> H["Persistent Idempotency"]
+    F --> I["Deterministic Account Locking"]
 
-&#x20;   C --> E\[Account Service]
+    E --> J["Spring Data JPA / JDBC"]
+    F --> J
+    G --> J
+    H --> J
+    I --> J
 
-&#x20;   D --> F\[Payment Settlement Service]
+    J --> K["HikariCP Connection Pool"]
+    K --> L[("PostgreSQL 17")]
 
-&#x20;   D --> G\[Payment Query Service]
+    L --> M["Accounts"]
+    L --> N["Payment Transactions"]
+    L --> O["Double-Entry Ledger"]
 
-&#x20;   F --> H\[Idempotency Service]
+    P["Flyway Migrations"] --> L
 
-&#x20;   F --> I\[Deterministic Account Locking]
+    classDef primary fill:#0f766e,color:#ffffff,stroke:#14b8a6
+    classDef storage fill:#1e40af,color:#ffffff,stroke:#60a5fa
+    classDef entry fill:#334155,color:#ffffff,stroke:#94a3b8
 
-&#x20;   E --> J\[Persistence Layer]
-
-&#x20;   F --> J
-
-&#x20;   G --> J
-
-&#x20;   H --> J
-
-&#x20;   I --> J
-
-&#x20;   J --> K\[(PostgreSQL 17)]
-
-&#x20;   K --> L\[Accounts]
-
-&#x20;   K --> M\[Payment Transactions]
-
-&#x20;   K --> N\[Ledger Entries]
-
-&#x20;   O\[Flyway Migrations] --> K
-
+    class B,F primary
+    class L,M,N,O storage
+    class A,C,D,E,G,H,I,J,K,P entry
 ```
 
+For implementation details, see the [Architecture Guide](docs/ARCHITECTURE.md).
 
+### Payment Settlement Lifecycle
 
-\## Technology Stack
+```mermaid
+flowchart TD
+    A["Receive Payment Request"] --> B["Validate Request and Calculate Hash"]
+    B --> C{"Existing Payment Identity?"}
 
+    C -->|Yes| D{"Matching Request Hash?"}
+    D -->|Yes| E["Return Persisted Outcome"]
+    D -->|No| F["HTTP 409 Conflict"]
 
+    C -->|No| G["Acquire Ordered Account Locks"]
+    G --> H["Recheck Payment Identity"]
+    H --> I{"Identity Already Exists?"}
 
-| Component | Technology |
+    I -->|Yes| D
+    I -->|No| J["Register Payment"]
 
+    J --> K{"Valid Accounts and Sufficient Funds?"}
+
+    K -->|No| L["Persist Rejected Outcome"]
+    K -->|Yes| M["Update Account Balances"]
+
+    M --> N["Write Debit and Credit Entries"]
+    N --> O["Mark Payment Settled"]
+
+    L --> P["Commit Transaction"]
+    O --> P
+
+    classDef success fill:#0f766e,color:#ffffff,stroke:#14b8a6
+    classDef rejected fill:#991b1b,color:#ffffff,stroke:#ef4444
+
+    class E,O,P success
+    class F,L rejected
+```
+
+Unexpected settlement failures roll back the database transaction instead of leaving partial financial updates.
+
+### Database Relationships
+
+```mermaid
+erDiagram
+    ACCOUNTS ||--o{ PAYMENT_TRANSACTIONS : sends
+    ACCOUNTS ||--o{ PAYMENT_TRANSACTIONS : receives
+    ACCOUNTS ||--o{ LEDGER_ENTRIES : owns
+    PAYMENT_TRANSACTIONS ||--o{ LEDGER_ENTRIES : generates
+```
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
 |---|---|
-
-| Language | Java 21 |
-
-| Application framework | Spring Boot |
-
-| REST APIs | Spring Web |
-
+| Backend | Java 21, Spring Boot 4.2.0 |
+| API | Spring Web MVC, REST, Bean Validation |
 | Persistence | Spring Data JPA, Hibernate, JDBC |
-
 | Database | PostgreSQL 17 |
-
-| Schema migrations | Flyway |
-
-| Connection pooling | HikariCP |
-
-| Build system | Maven |
-
-| Containerization | Docker Compose |
-
+| Connection Pool | HikariCP |
+| Migrations | Flyway |
+| Build | Maven |
+| Infrastructure | Docker Compose |
 | Testing | JUnit, Mockito, PostgreSQL integration tests |
-
+| Benchmarking | Java HTTP Client, virtual threads, Jackson |
 | Profiling | Java Flight Recorder, JCMD, JSTAT |
+| Security Analysis | OWASP Dependency-Check, Gitleaks |
 
-| Benchmarking | Java HTTP Client, virtual threads, CSV reporting |
+---
 
+## Benchmark Results
 
+### Concurrent Payment Reliability
 
-\## Transaction Settlement Lifecycle
+<div align="center">
 
+<img src="docs/assets/settlement_reliability.svg" alt="Concurrent payment settlement reliability comparison" width="850">
 
+</div>
 
-1\. Validate the incoming payment request.
-
-2\. Generate the canonical request hash.
-
-3\. Check whether the payment identity already exists.
-
-4\. Return the persisted outcome for an identical replay.
-
-5\. Reject conflicting reuse of an existing payment identity.
-
-6\. Acquire account locks in deterministic order.
-
-7\. Validate account state and available funds.
-
-8\. Update sender and receiver balances within one database transaction.
-
-9\. Record matching debit and credit ledger entries.
-
-10\. Persist the final payment outcome.
-
-
-
-Failed settlement transactions roll back rather than leave partially applied financial updates.
-
-
-
-\## Comparative Benchmark Results
-
-![Concurrent settlement reliability](docs/assets/settlement_reliability.svg)
-
-PayMesh was evaluated against a separately maintained reference application using comparable workload structures.
-
-
-
-\### Transaction Correctness
-
-
-
-| Metric | Reference application | PayMesh |
-
+| Metric | Reference Application | PayMesh |
 |---|---:|---:|
+| Affordable payments settled | 23/90 | **90/90** |
+| Affordable settlement success | 25.56% | **100%** |
+| Reliability batches passed | 0/18 | **18/18** |
+| Missing payment records | 75 | **0** |
+| False settlement confirmations | 7 | **0** |
+| Financial discrepancy | INR 0.00 | INR 0.00 |
 
-| Affordable payment settlements | 23/90 | 90/90 |
+PayMesh improved affordable concurrent-payment settlement success by **74.44 percentage points** in the tested workloads.
 
-| Affordable settlement success rate | 25.56% | 100% |
+Overall batch acceptance criteria differ between implementations.
 
-| Passed reliability workloads | 0/18 | 18/18 |
+### Read Performance
 
-| Missing payment records | 75 | 0 |
+| Concurrent Clients | Mean Throughput (req/s) | P95 Latency | P99 Latency |
+|---:|---:|---:|---:|
+| 1 | 151.45 | 8.85 ms | 11.00 ms |
+| 5 | 697.41 | 9.54 ms | 13.36 ms |
+| 10 | 1,262.91 | 10.85 ms | 15.93 ms |
+| 25 | 1,463.14 | 24.04 ms | 30.01 ms |
+| 50 | 1,304.95 | 65.44 ms | 94.17 ms |
+| 100 | 1,472.82 | 89.03 ms | 133.91 ms |
 
-| False settlement confirmations | 7 | 0 |
+Five repetitions per concurrency level, with 30,000 measured requests in total.
 
-| Duplicate debits | 0 | 0 |
+Two additional sustained workloads processed 200,000 measured read requests without reported failures.
 
+### Concurrent Idempotency
 
+| Metric | Result |
+|---|---:|
+| Maximum tested concurrency | 500 clients |
+| Total submissions | 4,690 |
+| Unique settlements | 35 |
+| Verified idempotent replays | 4,655 |
+| Duplicate debits | 0 |
+| Workload batches passed | 35/35 |
 
-PayMesh improved affordable concurrent-payment settlement success by 74.44 percentage points in the tested workloads.
+### Performance Trade-offs
 
-
-
-Overall workload acceptance criteria differ between the two implementations. The affordable-payment settlement rate is the more directly comparable correctness metric.
-
-
-
-\### Performance
-
-
-
-| Metric | Reference application | PayMesh |
-
+| Metric | Reference | PayMesh |
 |---|---:|---:|
-
 | Sequential settlement P95 | 22.94 ms | 45.13 ms |
-
 | Instrumented sustained read throughput | 6,541.96 req/s | 1,313.40 req/s |
-
 | Duplicate-request throughput at 500 clients | 4,148.76 req/s | 971.11 req/s |
-
-| Mean application startup | 6.724 s | 6.305 s |
-
+| Mean startup time | 6.724 s | 6.305 s |
 | Executable JAR footprint | 48.19 MiB | 53.87 MiB |
 
+The current PayMesh implementation prioritizes persistent financial records and concurrent transaction correctness over maximum throughput.
 
+> [!NOTE]
+> The reference application uses in-memory H2 storage, whereas PayMesh uses persistent PostgreSQL. Endpoint responsibilities, framework configurations and acceptance criteria differ. These are system-level comparisons, not isolated database performance measurements.
 
-PayMesh currently trades higher processing latency for persistent financial records, explicit accounting and stronger correctness guarantees in the tested concurrent workloads.
+### JVM Resource Profiling
 
-
-
-The reference application uses in-memory H2 storage, while PayMesh uses PostgreSQL. The endpoints, framework configurations and internal processing responsibilities differ. These results are system-level comparisons, not isolated database performance measurements.
-
-
-
-\### Resource Profiling
-
-
-
-| Metric | PayMesh |
-
+| Metric | Recorded result |
 |---|---:|
-
-| Instrumented read requests | 100,000 |
-
-| Request failures | 0 |
-
-| Mean JVM CPU utilization during active load | 29.99% |
-
+| Active-load mean JVM CPU utilization | 29.99% |
 | Average idle JVM working set | 257.91 MiB |
-
-| Reported peak profiled JVM resident memory | 367.77 MiB |
-
+| Peak profiled JVM resident memory | 367.77 MiB |
 | Longest recorded GC pause | 11.20 ms |
+| Full garbage collections | 0 |
 
-| Full garbage collections during profiling | 0 |
+Detailed results: [Benchmark Report](docs/BENCHMARK_REPORT.md) · [Methodology](docs/BENCHMARK_METHODOLOGY.md) · [Published CSV Data](benchmarks/results/published/)
 
+---
 
+## Durability and Recovery
 
-Resource measurements are specific to the experimental machine and JVM configuration.
+PayMesh was evaluated through forced application termination and a controlled PostgreSQL container restart.
 
+```mermaid
+flowchart LR
+    A["Committed Payment"] --> B["Forced JVM Termination"]
+    B --> C["Application Restart"]
+    C --> D["Verify Persisted State"]
+    D --> E["Controlled PostgreSQL Restart"]
+    E --> F["Replay and Ledger Verification"]
 
+    classDef success fill:#0f766e,color:#ffffff,stroke:#14b8a6
+    class A,D,F success
+```
 
-\## Durability and Recovery
+| Financial record | Before | After |
+|---|---:|---:|
+| Accounts | 4 | 4 |
+| Settled payments | 685 | 685 |
+| Rejected payments | 15 | 15 |
+| Ledger entries | 1,370 | 1,370 |
+| Total financial records | 2,074 | 2,074 |
+| Total simulated funds | INR 9,000 | INR 9,000 |
 
+Deterministically ordered financial exports remained byte-for-byte identical after the tested recovery and replay scenarios.
 
+The tests concern previously committed records. Hardware failure, power loss and transactions interrupted midway through settlement remain outside the validated scope.
 
-PayMesh was evaluated through forced JVM termination, application restart and a controlled PostgreSQL container restart.
+Read the [Durability Report](docs/DURABILITY_REPORT.md).
 
+---
 
+## Quick Start
 
-The recovery experiments preserved:
+### Prerequisites
 
+- Java Development Kit 21
+- Docker Desktop with Docker Compose
+- Git
+- Maven Wrapper included in the repository
 
+### 1. Clone the repository
 
-\- 700 payment records, including 685 settlements and 15 rejections.
+```bash
+git clone https://github.com/Arindam-Neel-X7/PayMesh.git
+cd PayMesh
+```
 
-\- 1,370 debit and credit ledger entries.
-
-\- Four synthetic account records.
-
-\- INR 9,000 in total simulated funds.
-
-
-
-Deterministically ordered financial exports remained byte-for-byte identical following the recovery and replay experiments.
-
-
-
-Previously settled payments returned the original transaction identity. Modified payment requests using the same identity returned HTTP 409. Previously rejected payments retained their original business outcome.
-
-
-
-These experiments verify preservation of committed records under the tested conditions. They do not establish guarantees against hardware failure, sudden power loss or interruption midway through settlement.
-
-
-
-\## Getting Started
-
-
-
-\### Prerequisites
-
-
-
-\- Java 21
-
-\- Docker with Docker Compose
-
-\- Git
-
-\- Maven Wrapper or Apache Maven
-
-
-
-\### Database Configuration
-
-
-
-Create a local `.env` file from `.env.example`.
-
-
+### 2. Configure the local environment
 
 On Windows:
 
-
-
 ```cmd
-
 copy .env.example .env
-
+notepad .env
 ```
 
+On Linux or macOS:
 
+```bash
+cp .env.example .env
+```
 
-Replace the example database password with a strong local password. Configure the application to use the same password through its environment configuration.
+Configure the database name, username, password and port in `.env`.
 
+Replace the example password before starting PostgreSQL.
 
+Never commit the actual `.env` file.
 
-Do not commit `.env` or expose credentials in screenshots or logs.
+### 3. Start PostgreSQL
 
-
-
-\### Start PostgreSQL
-
-
-
-```cmd
-
+```bash
 docker compose up -d
-
-```
-
-
-
-Verify that the PostgreSQL container is healthy:
-
-
-
-```cmd
-
 docker compose ps
-
 ```
 
+Wait until the database container is healthy before continuing.
 
+### 4. Build the application
 
-\### Build the Application
-
-
+Windows:
 
 ```cmd
-
 mvnw.cmd clean package -DskipTests
-
 ```
 
+Linux or macOS:
 
+```bash
+./mvnw clean package -DskipTests
+```
 
-\### Run the Application
+### 5. Start PayMesh
 
-
-
-After configuring the database connection and password:
-
-
+Windows:
 
 ```cmd
-
 mvnw.cmd spring-boot:run
-
 ```
 
+Linux or macOS:
 
-
-Verify application health:
-
-
-
-```cmd
-
-curl.exe http://127.0.0.1:8081/actuator/health
-
+```bash
+./mvnw spring-boot:run
 ```
 
+Flyway applies the required database migrations.
 
+### 6. Verify application health
 
-The payment API is disabled by default. Enable it explicitly only for isolated local demonstrations using synthetic accounts.
+```bash
+curl http://127.0.0.1:8081/actuator/health
+```
 
+Expected response:
 
+```json
+{
+  "status": "UP"
+}
+```
 
-\## REST API Overview
+| Service | Local Address |
+|---|---|
+| PayMesh API | http://127.0.0.1:8081 |
+| PostgreSQL | 127.0.0.1:5433 |
 
+Payment endpoints are disabled by default. Enable them explicitly only for isolated local demonstrations using synthetic accounts.
 
+---
 
-| Method | Endpoint | Purpose |
+## REST API
 
+| Method | Endpoint | Description |
 |---|---|---|
-
 | GET | `/actuator/health` | Application health |
-
 | GET | `/api/accounts` | List accounts |
-
 | POST | `/api/accounts` | Create an account |
-
-| POST | `/api/payments` | Submit a simulated payment |
-
-| GET | `/api/payments/{transactionId}` | Retrieve a payment |
-
+| POST | `/api/payments` | Submit a payment |
+| GET | `/api/payments/{transactionId}` | Retrieve payment |
 | GET | `/api/payments/{transactionId}/ledger` | Retrieve transaction ledger |
-
-| GET | `/api/accounts/{accountId}/payments` | Retrieve account payments |
-
+| GET | `/api/accounts/{accountId}/payments` | Retrieve payment history |
 | GET | `/api/accounts/{accountId}/ledger` | Retrieve account ledger |
 
+### Payment Request Example
 
-
-Payment outcomes must be interpreted using the response body. A successfully processed business rejection can return HTTP 200 with a REJECTED payment status.
-
-
-
-\## Testing and Reproducibility
-
-
-
-The application includes unit tests and PostgreSQL integration tests covering payment validation, request hashing, idempotency, settlement, accounting and concurrent transaction correctness.
-
-
-
-Configure the isolated test database before executing:
-
-
-
-```cmd
-
-mvnw.cmd clean test
-
+```json
+{
+  "clientPaymentId": "11111111-1111-4111-8111-111111111111",
+  "senderAccountId": "a2ae8da1-b1d0-4c1f-a069-6b6e5936d93b",
+  "receiverAccountId": "b8b2fd7d-efc0-4675-b85e-e103fc6adba3",
+  "amount": 1.00,
+  "currency": "INR"
+}
 ```
 
+The account identifiers above belong to deterministic benchmark fixtures.
 
+### Idempotency Behaviour
 
-The benchmark suite includes deterministic synthetic account initialization, sequential payment measurements, concurrent duplicate-payment workloads and concurrent transaction reliability experiments.
+| Request | Expected Outcome |
+|---|---|
+| New valid payment | Process settlement |
+| Identical payment replay | Return existing outcome |
+| Same payment identity with modified details | HTTP 409 Conflict |
+| Insufficient funds | Persist rejected outcome |
 
+Clients must inspect the response body's payment status. An HTTP 200 response can represent a recorded business rejection.
 
+See the [API Reference](docs/API_REFERENCE.md).
 
-The corrected benchmark suite was compiled and its financial workload sequence reproduced in a separate PostgreSQL environment.
+---
 
+## Testing and Reproducibility
 
+The application includes 106 automated tests covering:
 
-Historical performance measurements and publication validation results are maintained separately.
+- Account management and validation
+- Payment request validation and hashing
+- Persistent idempotency
+- Atomic settlement
+- Payment and ledger persistence
+- REST API contracts
+- Concurrent settlement correctness
+- Financial integrity and transaction rollback
 
+An additional 15 SQL constraint checks were executed.
 
+Configure an isolated test database before running:
 
-\## Current Limitations
+```cmd
+mvnw.cmd clean test
+```
 
+### Benchmark Suite
 
+The public benchmark module includes four Java workloads:
 
-\- No real UPI or banking network integration.
+| Benchmark | Purpose |
+|---|---|
+| PayMeshReadBenchmark | Read throughput and latency |
+| PayMeshPaymentBenchmark | Sequential settlement |
+| PayMeshConcurrencyBenchmark | Concurrent duplicate submissions |
+| PayMeshTransactionReliabilityBenchmark | Concurrent financial correctness |
 
-\- No implemented offline mesh transport.
+Compile the benchmark module:
 
-\- No production-grade authentication or authorization.
+```cmd
+mvnw.cmd -f benchmarks/pom.xml clean compile
+```
 
-\- No distributed settlement or multi-node consensus.
+Follow the [Benchmark Reproduction Guide](benchmarks/README.md) before executing financial workloads.
 
-\- No automated recovery policy for persisted pending transactions.
+Do not run payment benchmarks against development or previously populated benchmark databases.
 
-\- Performance optimization remains future work.
+Historical performance measurements used Jackson 2.17.2. The publication benchmark module uses Jackson 2.23.0 following security remediation.
 
-\- Durability testing is limited to the documented failure scenarios.
+---
 
+## Security
 
+| Security Validation | Recorded Result |
+|---|---|
+| Application dependency scan | 0 detected vulnerabilities |
+| Benchmark vulnerabilities | 4 remediated, 0 detected after upgrade |
+| Suppressed vulnerability findings | 0 |
+| Git history secret scan | No leaks detected |
+| Staged release secret scan | No leaks detected |
 
-PayMesh must not be exposed as a production financial service.
+Dependency analysis was performed using OWASP Dependency-Check 13.0.0 on 27 November 2026. Secret detection used Gitleaks v8.30.1.
 
+These results do not constitute production security certification.
 
+See the [Security Audit](docs/SECURITY_AUDIT.md) and [Security Policy](SECURITY.md).
 
-\## Project Background
+---
 
+## Repository Structure
 
+```text
+PayMesh/
+├── src/
+│   ├── main/
+│   │   ├── java/com/paymesh/
+│   │   │   ├── account/
+│   │   │   ├── payment/
+│   │   │   ├── ledger/
+│   │   │   └── common/
+│   │   └── resources/
+│   │       └── db/migration/
+│   └── test/
+├── benchmarks/
+│   ├── src/
+│   ├── scripts/
+│   ├── results/published/
+│   ├── pom.xml
+│   └── README.md
+├── docs/
+│   ├── assets/
+│   ├── ARCHITECTURE.md
+│   ├── API_REFERENCE.md
+│   ├── BENCHMARK_REPORT.md
+│   ├── BENCHMARK_METHODOLOGY.md
+│   ├── DURABILITY_REPORT.md
+│   ├── SECURITY_AUDIT.md
+│   └── ROADMAP.md
+├── scripts/
+├── compose.yaml
+├── pom.xml
+├── .env.example
+├── CHANGELOG.md
+├── SECURITY.md
+├── LICENSE
+└── README.md
+```
 
-PayMesh was developed as an independent implementation exploring reliable payment settlement, informed by experiments with the publicly accessible UPI\_Without\_Internet reference project.
+---
 
-
-
-Reference project:
-
-
-
-https://github.com/perryvegehan/UPI\_Without\_Internet
-
-
-
-The reference application is maintained separately. Its benchmark results are included for comparative evaluation, subject to the documented methodological differences.
-
-
-
-\## Future Development
-
-
-
-\- Authentication and authorization.
-
-\- Offline payment transport and synchronization.
-
-\- Cryptographic payment verification.
-
-\- Pending transaction recovery.
-
-\- Performance and database optimization.
-
-\- Observability and continuous integration.
-
-\- Expanded failure-injection testing.
-
-
-## Technical Documentation
+## Documentation
 
 | Document | Description |
 |---|---|
-| [Architecture](docs/ARCHITECTURE.md) | System design and transaction lifecycle |
-| [API Reference](docs/API_REFERENCE.md) | REST endpoints and payment contracts |
-| [Benchmark Report](docs/BENCHMARK_REPORT.md) | Comparative experimental results |
-| [Benchmark Methodology](docs/BENCHMARK_METHODOLOGY.md) | Workloads and experimental limitations |
-| [Durability Report](docs/DURABILITY_REPORT.md) | Recovery and persistent idempotency |
+| [System Architecture](docs/ARCHITECTURE.md) | Design, settlement lifecycle and database architecture |
+| [API Reference](docs/API_REFERENCE.md) | Endpoints and transaction contracts |
+| [Benchmark Report](docs/BENCHMARK_REPORT.md) | Performance and reliability results |
+| [Benchmark Methodology](docs/BENCHMARK_METHODOLOGY.md) | Experimental design and limitations |
 | [Benchmark Suite](benchmarks/README.md) | Reproduction instructions |
 | [Benchmark Evidence](benchmarks/results/published/) | Curated aggregate measurements |
-| [Security Policy](SECURITY.md) | Security controls and limitations |
-| [Roadmap](docs/ROADMAP.md) | Future development |
+| [Durability Report](docs/DURABILITY_REPORT.md) | Crash and restart validation |
+| [Security Audit](docs/SECURITY_AUDIT.md) | Vulnerability remediation and secret detection |
+| [Security Policy](SECURITY.md) | Safe operation and security limitations |
+| [Development Roadmap](docs/ROADMAP.md) | Future development objectives |
 | [Changelog](CHANGELOG.md) | Version history |
-| [Security Audit](docs/SECURITY_AUDIT.md) | Dependency analysis and vulnerability remediation |
 
+---
 
+## Development Roadmap
+
+### Completed
+
+- [x] Independent Java application foundation
+- [x] Account management and database integration
+- [x] Payment and ledger persistence
+- [x] Atomic settlement and persistent idempotency
+- [x] Concurrent financial integrity validation
+- [x] Performance benchmarking and JVM profiling
+- [x] Crash recovery and durability experiments
+- [x] Dependency vulnerability remediation
+- [x] Public v0.4.0 release
+
+### Planned
+
+- [ ] Authentication and sender authorization
+- [ ] Cryptographically signed payment requests
+- [ ] Offline payment transport and synchronization
+- [ ] Pending-payment recovery policy
+- [ ] Database and JVM performance optimization
+- [ ] Observability and continuous integration
+- [ ] Expanded failure-injection testing
+- [ ] Payment demonstration client
+
+---
+
+## Version History
+
+| Version | Milestone |
+|---|---|
+| v0.1.0 | Account foundation |
+| v0.2.0 | Payment and ledger persistence |
+| v0.3.0 | Atomic settlement and idempotency |
+| v0.4.0 | Benchmarking, durability, reproducibility and security |
+
+[View Releases](https://github.com/Arindam-Neel-X7/PayMesh/releases)
+
+---
+
+## Project Background
+
+PayMesh is an independent implementation informed by experiments with the publicly accessible [UPI_Without_Internet](https://github.com/perryvegehan/UPI_Without_Internet) reference project.
+
+Reference commit:
+
+`7fb81c04c3e40b1f4625a387c30b8b5330d05478`
+
+The reference application is maintained separately and is not distributed as part of PayMesh.
+
+---
 
 ## License
 
-PayMesh is licensed under the [MIT License](LICENSE).
+Distributed under the [MIT License](LICENSE).
 
 Copyright (c) 2026 Arindam Karmakar.
 
-This license applies to the independently implemented PayMesh
-source code and documentation. Third-party dependencies retain
-their respective licenses.
+Third-party dependencies retain their respective licenses.
 
-The separately maintained reference application is not included
-in this license grant.
+---
 
+<div align="center">
 
-\## Disclaimer
+**PayMesh**
 
+Engineering financial correctness, one transaction at a time.
 
+[Repository](https://github.com/Arindam-Neel-X7/PayMesh) •
+[Releases](https://github.com/Arindam-Neel-X7/PayMesh/releases) •
+[Report an Issue](https://github.com/Arindam-Neel-X7/PayMesh/issues)
 
-This repository is intended for educational, experimental and research purposes. All benchmark accounts, transactions and financial amounts are simulated.
+If you find this project useful, consider starring the repository.
+
+</div>
