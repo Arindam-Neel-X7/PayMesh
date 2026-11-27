@@ -1,8 +1,6 @@
 <div align="center">
 
-# PayMesh
-
-### Reliable Payments. Consistent Settlement. Measurable Integrity.
+<img src="docs/assets/paymesh_banner.svg" alt="PayMesh: Reliable settlement. Measurable integrity." width="100%">
 
 A reliability-focused payment settlement engine built with Java, Spring Boot and PostgreSQL.
 
@@ -11,7 +9,7 @@ A reliability-focused payment settlement engine built with Java, Spring Boot and
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 
-[![Release](https://img.shields.io/badge/Release-v0.4.0-0D9488?style=flat-square)](https://github.com/Arindam-Neel-X7/PayMesh/releases/tag/v0.4.0)
+[![Release](https://img.shields.io/badge/Release-v0.4.1-0D9488?style=flat-square)](https://github.com/Arindam-Neel-X7/PayMesh/releases/tag/v0.4.1)
 [![Tests](https://img.shields.io/badge/Validated_Tests-106-success?style=flat-square)](docs/BENCHMARK_REPORT.md)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 [![Status](https://img.shields.io/badge/Status-Experimental-orange?style=flat-square)](docs/ROADMAP.md)
@@ -245,6 +243,10 @@ Overall batch acceptance criteria differ between implementations.
 
 ### Read Performance
 
+![Read Throughput](docs/assets/read_throughput.svg)
+
+![Read Latency](docs/assets/read_latency.svg)
+
 | Concurrent Clients | Mean Throughput (req/s) | P95 Latency | P99 Latency |
 |---:|---:|---:|---:|
 | 1 | 151.45 | 8.85 ms | 11.00 ms |
@@ -259,6 +261,10 @@ Five repetitions per concurrency level, with 30,000 measured requests in total.
 Two additional sustained workloads processed 200,000 measured read requests without reported failures.
 
 ### Concurrent Idempotency
+
+![Duplicate Throughput](docs/assets/duplicate_throughput.svg)
+
+![Duplicate Latency](docs/assets/duplicate_latency.svg)
 
 | Metric | Result |
 |---|---:|
@@ -630,6 +636,7 @@ PayMesh/
 | v0.2.0 | Payment and ledger persistence |
 | v0.3.0 | Atomic settlement and idempotency |
 | v0.4.0 | Benchmarking, durability, reproducibility and security |
+| v0.4.1 | Documentation and benchmark visualization patch |
 
 [View Releases](https://github.com/Arindam-Neel-X7/PayMesh/releases)
 
